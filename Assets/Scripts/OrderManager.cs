@@ -17,6 +17,12 @@ public class OrderManager : MonoBehaviour, IPointerClickHandler
     [SerializeField] private PlayerCamera playerCamera;
     [SerializeField] private Player player;
 
+    [Header("Warning Animation")]
+    [SerializeField] private string handTriggerName = "Show";
+    [SerializeField, Range(0f, 1f)] private float warningChance = 0.5f;
+    [SerializeField] private Animator handAnimator;
+    private bool warningChecked;
+
     private MenuButton currentButton;
 
     private float timer;
@@ -34,11 +40,20 @@ public class OrderManager : MonoBehaviour, IPointerClickHandler
     {
         timer += Time.deltaTime;
 
+        // 제한 시간의 50% 경과 시 한 번만 확률 검사
+        if (!warningChecked && timer >= orderInterval * 0.5f)
+        {
+            warningChecked = true;
+
+            if (Random.value < warningChance)
+                handAnimator.SetTrigger(handTriggerName);
+        }
+
         if (timer >= orderInterval)
         {
             timer -= orderInterval;
+            warningChecked = false;
 
-            // 이전 주문이 아직 남아 있다면 시간 초과
             if (currentButton != null)
             {
                 Debug.Log("주문 시간 초과!");
