@@ -13,4 +13,4 @@ MonoBehaviour:
   m_Name: Tea Powder
   m_EditorClassIdentifier: Assembly-CSharp::Ingredient
   Name: "\uCC28 \uBD84\uB9D0"
-  Seconds: 2
+  Seconds: 0.5

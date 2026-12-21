@@ -13,4 +13,4 @@ MonoBehaviour:
   m_Name: Cocoa Powder
   m_EditorClassIdentifier: Assembly-CSharp::Ingredient
   Name: "\uCF54\uCF54\uC544 \uAC00\uB8E8"
-  Seconds: 1
+  Seconds: 0.5

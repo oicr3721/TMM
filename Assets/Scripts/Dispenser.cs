@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
 
-public class Dispenser : MonoBehaviour, IPointerClickHandler
+public class Dispenser : MonoBehaviour, IPointerClickHandler, ITooltip
 {
     [SerializeField] private Ingredient ingredient;
     [SerializeField] private PaperCup cup;
@@ -9,6 +9,8 @@ public class Dispenser : MonoBehaviour, IPointerClickHandler
 
     [SerializeField] private float seconds = 0f;
     [SerializeField] private Transform streamEffect;
+
+    public string Desc() => ingredient.Name;
 
     private float TotalSeconds => isBroken ? ingredient.Seconds * 2 : ingredient.Seconds;
 

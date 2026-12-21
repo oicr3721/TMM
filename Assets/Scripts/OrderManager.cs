@@ -1,76 +1,114 @@
+
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
-public class OrderManager : MonoBehaviour, IPointerClickHandler
+public class OrderManager : MonoBehaviour, IPointerClickHandler, ITooltip
 {
-    [Header("Orders")]
-    [SerializeField] private List<MenuButton> menuButtons = new();
-    [SerializeField] private float orderInterval = 10f;
+    [Header("Order Timing")]
+    [SerializeField] private float orderDuration = 10f;
+    [SerializeField] private float customerWaitDuration = 3f;
 
     [Header("Difficulty")]
     [SerializeField] private int difficultyStartOrder = 5;
     [SerializeField] private int difficultyIncreaseInterval = 3;
     [SerializeField] private float easyBias = 0.5f;
 
+    [Header("Warning")]
+    [SerializeField, Range(0f, 1f)]
+    private float warningAtElapsedRatio = 0.5f;
+
+    [SerializeField, Range(0f, 1f)]
+    private float warningChance = 0.5f;
+
+    [SerializeField] private Animator handAnimator;
+    [SerializeField] private string handTriggerName = "Show";
+
     [Header("References")]
+    [SerializeField] private List<MenuButton> menuButtons = new();
     [SerializeField] private PlayerCamera playerCamera;
     [SerializeField] private Player player;
 
-    [Header("Warning Animation")]
-    [SerializeField] private string handTriggerName = "Show";
-    [SerializeField, Range(0f, 1f)] private float warningChance = 0.5f;
-    [SerializeField] private Animator handAnimator;
-    private bool warningChecked;
+    public string Desc() => "제출";
 
     private MenuButton currentButton;
 
-    private float timer;
+    private float orderTimer;
+    private float waitTimer;
     private int orderCount;
+
+    private bool warningChecked;
 
     private void Start()
     {
         foreach (MenuButton button in menuButtons)
-            button.Hide();
+        {
+            if (button != null)
+                button.Hide();
+        }
 
         ShowNextOrder();
     }
 
     private void Update()
     {
-        timer += Time.deltaTime;
+        if (currentButton != null)
+            UpdateOrderTimer();
+        else
+            UpdateWaitTimer();
+    }
 
-        // 제한 시간의 50% 경과 시 한 번만 확률 검사
-        if (!warningChecked && timer >= orderInterval * 0.5f)
+    // 주문 진행 시간 관리
+    private void UpdateOrderTimer()
+    {
+        orderTimer += Time.deltaTime;
+
+        CheckWarning();
+
+        if (orderTimer >= orderDuration)
         {
-            warningChecked = true;
+            Debug.Log("주문 시간 초과!");
 
-            if (Random.value < warningChance)
-            {
-                handAnimator.SetTrigger(handTriggerName);
-                SFXManager.Instance.PlaySFX(SFXType.Um);
-            }
+            EndOrder();
+            playerCamera.Shake();
         }
+    }
 
-        if (timer >= orderInterval)
+    // 손님 등장 대기 시간 관리
+    private void UpdateWaitTimer()
+    {
+        waitTimer += Time.deltaTime;
+
+        if (waitTimer >= customerWaitDuration)
         {
-            timer -= orderInterval;
-            warningChecked = false;
-
-            if (currentButton != null)
-            {
-                Debug.Log("주문 시간 초과!");
-
-                currentButton.Hide();
-                currentButton = null;
-
-                playerCamera.Shake();
-            }
-
             ShowNextOrder();
         }
     }
 
+    // 제한 시간 임박 경고
+    private void CheckWarning()
+    {
+        if (warningChecked)
+            return;
+
+        float warningTime = orderDuration * warningAtElapsedRatio;
+
+        if (orderTimer < warningTime)
+            return;
+
+        warningChecked = true;
+
+        if (Random.value < warningChance)
+        {
+            if (handAnimator != null)
+                handAnimator.SetTrigger(handTriggerName);
+
+            if (SFXManager.Instance != null)
+                SFXManager.Instance.PlaySFX(SFXType.Um);
+        }
+    }
+
+    // 다음 주문 등장
     private void ShowNextOrder()
     {
         MenuButton nextButton = GetRandomMenuButton();
@@ -78,25 +116,58 @@ public class OrderManager : MonoBehaviour, IPointerClickHandler
         if (nextButton == null)
         {
             Debug.LogWarning("출현 가능한 메뉴가 없습니다.");
+            waitTimer = 0f;
             return;
         }
 
         currentButton = nextButton;
         currentButton.Show();
 
-        SFXManager.Instance.PlaySFX(SFXType.Button);
+        orderTimer = 0f;
+        waitTimer = 0f;
+        warningChecked = false;
 
         orderCount++;
+
+        if (SFXManager.Instance != null)
+            SFXManager.Instance.PlaySFX(SFXType.Button);
 
         Debug.Log($"주문 등장! 현재 주문 횟수: {orderCount}");
     }
 
+    // 주문 종료 공통 처리
+    private void EndOrder()
+    {
+        if (currentButton != null)
+        {
+            currentButton.Hide();
+            currentButton = null;
+        }
+
+        orderTimer = 0f;
+        waitTimer = 0f;
+        warningChecked = false;
+    }
+
+    // 난이도에 따른 메뉴 랜덤 선택
     private MenuButton GetRandomMenuButton()
     {
         if (menuButtons.Count == 0)
             return null;
 
-        // 현재 출현 가능한 최대 재료 개수
+        int minCount = int.MaxValue;
+
+        foreach (MenuButton button in menuButtons)
+        {
+            if (button == null || button.Menu == null)
+                continue;
+
+            minCount = Mathf.Min(minCount, button.Menu.IngredientCount);
+        }
+
+        if (minCount == int.MaxValue)
+            return null;
+
         int difficultyStep = 0;
 
         if (orderCount >= difficultyStartOrder)
@@ -106,31 +177,13 @@ public class OrderManager : MonoBehaviour, IPointerClickHandler
                 / Mathf.Max(1, difficultyIncreaseInterval);
         }
 
-        // 가장 쉬운 메뉴의 재료 개수
-        int minCount = int.MaxValue;
-
-        foreach (MenuButton button in menuButtons)
-        {
-            if (button.Menu == null)
-                continue;
-
-            minCount = Mathf.Min(
-                minCount,
-                button.Menu.IngredientCount
-            );
-        }
-
-        if (minCount == int.MaxValue)
-            return null;
-
         int maxCount = minCount + difficultyStep;
 
-        // 난이도 조건에 맞는 메뉴 수집
         List<MenuButton> candidates = new();
 
         foreach (MenuButton button in menuButtons)
         {
-            if (button.Menu == null)
+            if (button == null || button.Menu == null)
                 continue;
 
             if (button.Menu.IngredientCount <= maxCount)
@@ -140,16 +193,15 @@ public class OrderManager : MonoBehaviour, IPointerClickHandler
         if (candidates.Count == 0)
             return null;
 
-        // 쉬운 메뉴에 가중치를 부여한 랜덤 선택
+        // 쉬운 메뉴에 가중치 부여
         float totalWeight = 0f;
         List<float> weights = new();
 
         foreach (MenuButton button in candidates)
         {
-            int difficulty =
-                button.Menu.IngredientCount - minCount;
+            int difficulty = button.Menu.IngredientCount - minCount;
 
-            float weight = 1f / (1f + difficulty * easyBias);
+            float weight = 1f / (1f + difficulty * Mathf.Max(0f, easyBias));
 
             weights.Add(weight);
             totalWeight += weight;
@@ -168,6 +220,7 @@ public class OrderManager : MonoBehaviour, IPointerClickHandler
         return candidates[^1];
     }
 
+    // 주문 제출
     public void OnPointerClick(PointerEventData eventData)
     {
         SubmitOrder();
@@ -175,7 +228,7 @@ public class OrderManager : MonoBehaviour, IPointerClickHandler
 
     private void SubmitOrder()
     {
-        if (!player.HasCup || currentButton == null)
+        if (player == null || !player.HasCup || currentButton == null)
             return;
 
         PaperCup submittedCup = player.PutDownCup();
@@ -186,13 +239,14 @@ public class OrderManager : MonoBehaviour, IPointerClickHandler
 
         Destroy(submittedCup.gameObject);
 
-        currentButton.Hide();
-        currentButton = null;
+        EndOrder();
 
         if (isCorrect)
         {
             Debug.Log("주문 성공!");
-            SFXManager.Instance.PlaySFX(SFXType.Right);
+
+            if (SFXManager.Instance != null)
+                SFXManager.Instance.PlaySFX(SFXType.Right);
         }
         else
         {

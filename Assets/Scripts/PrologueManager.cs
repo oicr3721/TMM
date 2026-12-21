@@ -78,7 +78,7 @@ public class PrologueManager : MonoBehaviour
         image.sprite = end_sprite;
         yield return new WaitForSeconds(1f);
 
-        FadeManager.Instance.LoadSceneWithFade("SampleScene");
+        FadeManager.Instance.LoadSceneWithFade("Game");
 
         Debug.Log("Prologue Finished");
     }

@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using Unity.Burst.CompilerServices;
 using UnityEngine;
 
 public enum SFXType
@@ -17,31 +16,33 @@ public enum SFXType
 [RequireComponent(typeof(AudioSource))]
 public class SFXManager : MonoBehaviour
 {
-    public static SFXManager Instance;
-    private AudioSource oneShotSource;
-    public AudioClip[] sfxClips;
+    public static SFXManager Instance { get; private set; }
 
-    private readonly Dictionary<SFXType, AudioSource> activeLoopSources = new Dictionary<SFXType, AudioSource>();
+    [SerializeField] private AudioClip[] sfxClips;
+
+    private AudioSource oneShotSource;
+
+    private readonly Dictionary<SFXType, AudioSource> activeLoopSources = new();
 
     private void Awake()
     {
+        if (Instance != null && Instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
+
         Instance = this;
         oneShotSource = GetComponent<AudioSource>();
     }
 
     public void PlaySFX(SFXType type, bool loop = false)
     {
-        if (oneShotSource == null)
-        {
-            oneShotSource = GetComponent<AudioSource>();
-            if (oneShotSource == null) return;
-        }
-
         int index = (int)type;
-        if( 0 <= index && index < sfxClips.Length && sfxClips[index] != null )
-        {
+
+        if (index < 0 || index >= sfxClips.Length || sfxClips[index] == null)
             return;
-        }
+
         AudioClip clip = sfxClips[index];
 
         if (!loop)
@@ -50,17 +51,21 @@ public class SFXManager : MonoBehaviour
             return;
         }
 
-        if (activeLoopSources.TryGetValue(type, out AudioSource existingSource) && existingSource != null)
+        if (activeLoopSources.TryGetValue(type, out AudioSource existingSource))
         {
-            if (!existingSource.isPlaying)
+            if (existingSource != null)
             {
-                existingSource.clip = clip;
-                existingSource.loop = true;
-                existingSource.Play();
+                if (!existingSource.isPlaying)
+                    existingSource.Play();
+
+                return;
             }
-            return;
+
+            activeLoopSources.Remove(type);
         }
+
         AudioSource loopSource = gameObject.AddComponent<AudioSource>();
+
         loopSource.clip = clip;
         loopSource.loop = true;
         loopSource.playOnAwake = false;
@@ -71,28 +76,31 @@ public class SFXManager : MonoBehaviour
 
     public void StopSFX(SFXType type)
     {
-        if (activeLoopSources.TryGetValue(type, out AudioSource loopSource) && loopSource != null)
-        {
-            loopSource.Stop();
+        if (!activeLoopSources.TryGetValue(type, out AudioSource loopSource))
+            return;
+
+        if (loopSource != null)
             Destroy(loopSource);
-            activeLoopSources.Remove(type);
-        }
+
+        activeLoopSources.Remove(type);
     }
+
     public void StopAllSFX()
     {
-        if (oneShotSource != null)
-        {
-            oneShotSource.Stop();
-        }
+        oneShotSource.Stop();
 
         foreach (var pair in activeLoopSources)
         {
             if (pair.Value != null)
-            {
-                pair.Value.Stop();
                 Destroy(pair.Value);
-            }
         }
+
         activeLoopSources.Clear();
+    }
+
+    private void OnDestroy()
+    {
+        if (Instance == this)
+            Instance = null;
     }
 }

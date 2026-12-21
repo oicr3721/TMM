@@ -13,4 +13,4 @@ MonoBehaviour:
   m_Name: Water
   m_EditorClassIdentifier: Assembly-CSharp::Ingredient
   Name: "\uBB3C"
-  Seconds: 2
+  Seconds: 1

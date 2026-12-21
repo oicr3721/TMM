@@ -13,4 +13,4 @@ MonoBehaviour:
   m_Name: Sugar
   m_EditorClassIdentifier: Assembly-CSharp::Ingredient
   Name: "\uC124\uD0D5"
-  Seconds: 1
+  Seconds: 0.5

@@ -1,9 +1,11 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
 
-public class CupDispenser : MonoBehaviour, IPointerClickHandler
+public class CupDispenser : MonoBehaviour, IPointerClickHandler, ITooltip
 {
     [SerializeField] private PaperCup newCupPrefab;
+
+    public string Desc() => "종이컵";
 
     public void OnPointerClick(PointerEventData eventData)
     {

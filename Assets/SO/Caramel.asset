@@ -13,4 +13,4 @@ MonoBehaviour:
   m_Name: Caramel
   m_EditorClassIdentifier: Assembly-CSharp::Ingredient
   Name: "\uCE74\uB77C\uBA5C \uC2DC\uB7FD"
-  Seconds: 0.5
+  Seconds: 0.8
