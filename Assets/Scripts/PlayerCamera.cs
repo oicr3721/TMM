@@ -5,14 +5,50 @@ public class PlayerCamera : MonoBehaviour
 {
     [SerializeField] private float rotationDuration = 0.5f;
     [SerializeField] private float handOffset = 8f;
+    [SerializeField] private float shakeDuration = 0.3f;
+    [SerializeField] private float shakeMagnitude = 0.15f;
+
     public float HandOffset => handOffset;
 
     private Coroutine rotationCoroutine;
+    private Coroutine shakeCoroutine;
     private Quaternion targetRotation;
 
     private void Awake()
     {
         targetRotation = transform.rotation;
+    }
+
+    public void Shake()
+    {
+        if (shakeCoroutine != null)
+            StopCoroutine(shakeCoroutine);
+
+        shakeCoroutine = StartCoroutine(ShakeRoutine());
+    }
+
+    private IEnumerator ShakeRoutine()
+    {
+        Vector3 originalPosition = transform.localPosition;
+        float elapsed = 0f;
+
+        while (elapsed < shakeDuration)
+        {
+            elapsed += Time.deltaTime;
+
+            float strength = 1f - elapsed / shakeDuration;
+
+            Vector2 randomOffset = Random.insideUnitCircle
+                * shakeMagnitude * strength;
+
+            transform.localPosition = originalPosition +
+                new Vector3(randomOffset.x, randomOffset.y, 0f);
+
+            yield return null;
+        }
+
+        transform.localPosition = originalPosition;
+        shakeCoroutine = null;
     }
 
     public void RotateCamera(int direction)

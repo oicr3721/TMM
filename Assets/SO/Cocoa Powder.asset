@@ -10,7 +10,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d96eae1d1b5b4d84b8b119e13f505a43, type: 3}
-  m_Name: Coffee
+  m_Name: Cocoa Powder
   m_EditorClassIdentifier: Assembly-CSharp::Ingredient
-  Name: Coffee
-  Seconds: 3
+  Name: "\uCF54\uCF54\uC544 \uAC00\uB8E8"
+  Seconds: 1

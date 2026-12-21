@@ -12,5 +12,5 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d96eae1d1b5b4d84b8b119e13f505a43, type: 3}
   m_Name: Milk
   m_EditorClassIdentifier: Assembly-CSharp::Ingredient
-  Name: Milk
-  Seconds: 5
+  Name: "\uC6B0\uC720"
+  Seconds: 3

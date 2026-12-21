@@ -8,8 +8,12 @@ public class Dispenser : MonoBehaviour, IPointerClickHandler
     [SerializeField] private bool isBroken = true;
 
     [SerializeField] private float seconds = 0f;
+    [SerializeField] private Transform streamEffect;
 
     private float TotalSeconds => isBroken ? ingredient.Seconds * 2 : ingredient.Seconds;
+
+    [SerializeField] private Vector2 scale = new Vector2(0.08f, 0.2f);
+    [SerializeField] private float animationSpeed = 8f;
 
     private void Update()
     {
@@ -18,10 +22,20 @@ public class Dispenser : MonoBehaviour, IPointerClickHandler
 
         seconds += Time.deltaTime;
 
+        // 물줄기 크기 애니메이션
+        float t = (Mathf.Sin(Time.time * animationSpeed) + 1f) / 2f;
+
+        streamEffect.localScale = new Vector3(
+            Mathf.Lerp(scale.x, scale.y, t),
+            streamEffect.localScale.y,
+            streamEffect.localScale.z
+        );
+
         if (seconds >= TotalSeconds)
         {
             seconds = TotalSeconds;
             cup.Put(ingredient);
+            streamEffect.gameObject.SetActive(false);
         }
     }
 
@@ -57,6 +71,8 @@ public class Dispenser : MonoBehaviour, IPointerClickHandler
         cup = GameManager.Instance.Player.PutDownCup();
         HoldCup();
         seconds = 0f;
+
+        streamEffect.gameObject.SetActive(true);
     }
 
     [SerializeField] private Vector3 offset = new Vector3(0,-2,0);

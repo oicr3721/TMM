@@ -6,6 +6,8 @@ public class MenuData : ScriptableObject
 {
     [SerializeField] private List<Ingredient> ingredients = new();
 
+    public int IngredientCount => ingredients.Count;
+
     public bool MatchesIngredients(List<Ingredient> submittedIngredients)
     {
         if (submittedIngredients == null)
