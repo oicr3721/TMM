@@ -13,4 +13,4 @@ MonoBehaviour:
   m_Name: Vanilla
   m_EditorClassIdentifier: Assembly-CSharp::Ingredient
   Name: "\uBC14\uB2D0\uB77C \uC2DC\uB7FD"
-  Seconds: 0.8
+  Seconds: 0.4

@@ -29,6 +29,8 @@ public class PrologueManager : MonoBehaviour
             Mouse.current.leftButton.wasPressedThisFrame)
         {
             clickRequested = true;
+            if (SFXManager.Instance != null)
+                SFXManager.Instance?.PlaySFX(SFXType.Button);
         }
     }
 

@@ -1,6 +1,8 @@
 
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.EventSystems;
 using TMPro;
 
 public class TooltipManager : MonoBehaviour
@@ -14,41 +16,72 @@ public class TooltipManager : MonoBehaviour
     [Header("Settings")]
     [SerializeField] private Vector2 offset = new Vector2(15f, -15f);
 
+    private EventSystem eventSystem;
+    private PointerEventData pointerData;
+
+    private readonly List<RaycastResult> raycastResults = new();
+
     private void Start()
     {
+        eventSystem = EventSystem.current;
+        pointerData = new PointerEventData(eventSystem);
+
         tooltip.gameObject.SetActive(false);
     }
 
     private void Update()
     {
-        if (Mouse.current == null)
+        if (Mouse.current == null || eventSystem == null)
             return;
 
         Vector2 mousePosition = Mouse.current.position.ReadValue();
 
-        // 마우스 위치에 맞춰 Tooltip 이동
+        // Tooltip 위치 갱신
         RectTransformUtility.ScreenPointToLocalPointInRectangle(
             canvas.transform as RectTransform,
             mousePosition,
-            canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : targetCamera,
+            canvas.renderMode == RenderMode.ScreenSpaceOverlay
+                ? null
+                : targetCamera,
             out Vector2 localPoint
         );
 
         tooltip.anchoredPosition = localPoint + offset;
 
-        // 마우스 아래의 2D Collider 탐색
-        Vector2 worldPosition = targetCamera.ScreenToWorldPoint(mousePosition);
-        RaycastHit2D hit = Physics2D.Raycast(worldPosition, Vector2.zero);
+        // EventSystem을 통해 현재 마우스 아래 객체 탐색
+        pointerData.position = mousePosition;
+        raycastResults.Clear();
 
-        if (hit.collider != null &&
-            hit.collider.TryGetComponent(out ITooltip tooltipObject))
+        eventSystem.RaycastAll(pointerData, raycastResults);
+
+        // 클릭 가능한 첫 번째 객체 탐색
+        foreach (RaycastResult result in raycastResults)
         {
-            Show(tooltipObject.Desc());
+            GameObject clickTarget =
+                ExecuteEvents.GetEventHandler<IPointerClickHandler>(
+                    result.gameObject
+                );
+
+            if (clickTarget == null)
+                continue;
+
+            // 실제 클릭 이벤트를 받을 객체에서 Tooltip 탐색
+            ITooltip tooltipObject =
+                clickTarget.GetComponent<ITooltip>();
+
+            if (tooltipObject == null)
+                tooltipObject =
+                    clickTarget.GetComponentInParent<ITooltip>();
+
+            if (tooltipObject != null)
+                Show(tooltipObject.Desc());
+            else
+                Hide();
+
+            return;
         }
-        else
-        {
-            Hide();
-        }
+
+        Hide();
     }
 
     private void Show(string description)

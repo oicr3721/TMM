@@ -1,8 +1,10 @@
 using System.Collections;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
-using UnityEngine.UI;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
+[NoAutoStaticsCleanup]
 public class FadeManager : MonoBehaviour
 {
     public static FadeManager Instance;

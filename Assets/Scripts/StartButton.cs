@@ -18,6 +18,9 @@ public class StartButton : MonoBehaviour
 
     public void OnClick()
     {
+        if (SFXManager.Instance != null)
+            SFXManager.Instance?.PlaySFX(SFXType.Button);
+
         FadeManager.Instance.LoadSceneWithFade("Prologue");
     }
 }

@@ -7,7 +7,12 @@ public class OrderManager : MonoBehaviour, IPointerClickHandler, ITooltip
 {
     [Header("Order Timing")]
     [SerializeField] private float orderDuration = 10f;
-    [SerializeField] private float customerWaitDuration = 3f;
+
+    // X: 최소 대기 시간, Y: 최대 대기 시간
+    [SerializeField] private Vector2 customerWaitDuration = new Vector2(1f, 10f);
+
+    private float currentCustomerWaitDuration;
+    private float targetWaitTime;
 
     [Header("Difficulty")]
     [SerializeField] private int difficultyStartOrder = 5;
@@ -70,7 +75,7 @@ public class OrderManager : MonoBehaviour, IPointerClickHandler, ITooltip
             Debug.Log("주문 시간 초과!");
 
             EndOrder();
-            playerCamera.Shake();
+            HandleCustomerKick();
         }
     }
 
@@ -79,10 +84,8 @@ public class OrderManager : MonoBehaviour, IPointerClickHandler, ITooltip
     {
         waitTimer += Time.deltaTime;
 
-        if (waitTimer >= customerWaitDuration)
-        {
+        if (waitTimer >= targetWaitTime)
             ShowNextOrder();
-        }
     }
 
     // 제한 시간 임박 경고
@@ -127,12 +130,19 @@ public class OrderManager : MonoBehaviour, IPointerClickHandler, ITooltip
         waitTimer = 0f;
         warningChecked = false;
 
+        // 다음 손님이 등장하기까지의 기본 대기 시간 설정
+        float minWait = Mathf.Max(0f, customerWaitDuration.x);
+        float maxWait = Mathf.Max(minWait, customerWaitDuration.y);
+
+        currentCustomerWaitDuration = Random.Range(minWait, maxWait);
+        targetWaitTime = currentCustomerWaitDuration;
+
         orderCount++;
 
         if (SFXManager.Instance != null)
             SFXManager.Instance.PlaySFX(SFXType.Button);
 
-        Debug.Log($"주문 등장! 현재 주문 횟수: {orderCount}");
+        Debug.Log($"{orderCount}번째 주문: {currentButton.Menu.name}");
     }
 
     // 주문 종료 공통 처리
@@ -231,6 +241,9 @@ public class OrderManager : MonoBehaviour, IPointerClickHandler, ITooltip
         if (player == null || !player.HasCup || currentButton == null)
             return;
 
+        // 주문 제한 시간 중 남은 시간 계산
+        float remainingTime = Mathf.Max(0f, orderDuration - orderTimer);
+
         PaperCup submittedCup = player.PutDownCup();
 
         bool isCorrect = currentButton.Check(
@@ -243,7 +256,10 @@ public class OrderManager : MonoBehaviour, IPointerClickHandler, ITooltip
 
         if (isCorrect)
         {
-            Debug.Log("주문 성공!");
+            // 기본 대기 시간에 남은 주문 시간을 추가
+            targetWaitTime += remainingTime;
+
+            Debug.Log($"주문 성공! 다음 손님까지 {targetWaitTime:F1}초 대기");
 
             if (SFXManager.Instance != null)
                 SFXManager.Instance.PlaySFX(SFXType.Right);
@@ -251,7 +267,16 @@ public class OrderManager : MonoBehaviour, IPointerClickHandler, ITooltip
         else
         {
             Debug.Log("잘못된 음료!");
-            playerCamera.Shake();
+            HandleCustomerKick();
         }
+    }
+
+    private void HandleCustomerKick()
+    {
+        if (playerCamera != null)
+            playerCamera.Shake();
+
+        if (GameManager.Instance != null)
+            GameManager.Instance.OnCustomerKicked();
     }
 }

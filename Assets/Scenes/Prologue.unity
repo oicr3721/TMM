@@ -557,6 +557,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1005761819}
   - component: {fileID: 1005761820}
+  - component: {fileID: 1005761821}
   m_Layer: 0
   m_Name: PrologueManager
   m_TagString: Untagged
@@ -599,6 +600,32 @@ MonoBehaviour:
   - "\uC774 \uC790\uD310\uAE30\uB97C \uACE0\uCE58\uAE30 \uC804\uAE4C\uC9C0\uB294 \uB098\uAC08 \uC218 \uC5C6\uB2E4. \n\r\n\uC800 \uBC84\uD2BC\uC774 \uBB34\uC2A8 \uBC84\uD2BC\uC778\uC9C0, \r\n\uBC14\uAE65\uC5D0 \uC788\uB294 \uAC83\uC774 \uB204\uAD6C\uC778\uC9C0 \uC54C\uC9C0 \uBABB\uD574\uB3C4... "
   end_sprite: {fileID: 1452665541, guid: 01d4e86b34712b24b847562894ee52ed, type: 3}
   lineDelay: 1.5
+--- !u!114 &1005761821
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1005761818}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a9253605316c29245a291ed4b5e03f53, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DialogueManager
+  typewriter: {fileID: 0}
+  image: {fileID: 0}
+  dialogueLines:
+  - text: "\uB098\uB294 \uC790\uD310\uAE30 \uC218\uB9AC\uACF5\uC774\uB2E4. \r\n\uC790\uD310\uAE30\uB97C \uC218\uB9AC\uD558\uB7EC \uC654\uB2E4\uAC00, \n\uC2E4\uC218\uB85C \uC548\uC5D0 \uAC07\uD600\uBC84\uB9AC\uACE0 \uB9D0\uC558\uB2E4. "
+    sprite: {fileID: -2490041486848619864, guid: 01d4e86b34712b24b847562894ee52ed, type: 3}
+  - text: "\uBB38\uC5D0 \uAC78\uB824 \uB118\uC5B4\uC9C4 \uD0D3\uC5D0 \n\uB0B4\uBD80 \uBD80\uD488\uC740 \uB9DD\uAC00\uC9C8\uB300\uB85C \uB9DD\uAC00\uC9C4 \uC0C1\uD669."
+    sprite: {fileID: 1452665541, guid: 01d4e86b34712b24b847562894ee52ed, type: 3}
+  - text: "\uC5B4\uB5BB\uAC8C\uB4E0 \uC784\uAE30\uC751\uBCC0\uC744 \uD574\uB0B4\uC57C \uD55C\uB2E4... \n\r\n\uBAA8\uB4E0 \uC7AC\uB8CC\uB294 \uB208\uC55E\uC5D0 \uC788\uB2E4. \r\n\uACE0\uCCD0\uC57C \uD560 \uAC83\uB4E4\uC740 \uB4A4\uC5D0 \uC788\uB2E4. "
+    sprite: {fileID: 0}
+  - text: "\uC774 \uC790\uD310\uAE30\uB97C \uACE0\uCE58\uAE30 \uC804\uAE4C\uC9C0\uB294 \uB098\uAC08 \uC218 \uC5C6\uB2E4. \n\r\n\uC800 \uBC84\uD2BC\uC774 \uBB34\uC2A8 \uBC84\uD2BC\uC778\uC9C0, \r\n\uBC14\uAE65\uC5D0 \uC788\uB294 \uAC83\uC774 \uB204\uAD6C\uC778\uC9C0 \uC54C\uC9C0 \uBABB\uD574\uB3C4... "
+    sprite: {fileID: 0}
+  lineDelay: 1.5
+  finishDelay: 1
+  nextSceneName: Game
 --- !u!1 &1324982116
 GameObject:
   m_ObjectHideFlags: 0

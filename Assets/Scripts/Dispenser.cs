@@ -5,14 +5,18 @@ public class Dispenser : MonoBehaviour, IPointerClickHandler, ITooltip
 {
     [SerializeField] private Ingredient ingredient;
     [SerializeField] private PaperCup cup;
-    [SerializeField] private bool isBroken = true;
+    [SerializeField] private MachinePart machinePart;
+
+    private float TotalSeconds =>
+        machinePart != null && machinePart.IsBroken
+            ? ingredient.Seconds * 2f
+            : ingredient.Seconds;
 
     [SerializeField] private float seconds = 0f;
     [SerializeField] private Transform streamEffect;
 
     public string Desc() => ingredient.Name;
 
-    private float TotalSeconds => isBroken ? ingredient.Seconds * 2 : ingredient.Seconds;
 
     [SerializeField] private Vector2 scale = new Vector2(0.08f, 0.2f);
     [SerializeField] private float animationSpeed = 8f;

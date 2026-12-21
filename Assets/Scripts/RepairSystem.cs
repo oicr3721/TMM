@@ -1,170 +1,217 @@
 
-using UnityEngine;
-using UnityEngine.UI;
 using TMPro;
+using Unity.Scripting.LifecycleManagement;
+using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
+using UnityEngine.Scripting;
+using UnityEngine.UI;
 
+[NoAutoStaticsCleanup]
 public class RepairSystem : MonoBehaviour
 {
+    public static RepairSystem Instance { get; private set; }
+
     [Header("수리 설정")]
     [SerializeField] private float repairSpeed = 1f;
     [SerializeField] private float regressionSpeed = 0.3125f;
 
     [Header("QTE 발생 확률")]
     [Range(0f, 1f)]
-    [SerializeField] private float qteChancePerSecond = 1.0f;
+    [SerializeField] private float qteChancePerSecond = 1f;
 
     [Header("수리 UI")]
+    [SerializeField] private CanvasGroup repairUI;
     [SerializeField] private Image repairFill;
     [SerializeField] private TMP_Text repairText;
 
     [Header("스킬 체크")]
     [SerializeField] private SkillCheckUI skillCheck;
 
-    // 현재 수리율
-    private float repairProgress = 0f;
+    private MachinePart targetMachinePart;
+    private bool isOpen;
 
-    // 수리 상태
-    private bool isRepairing = false;
-    private bool isCompleted = false;
+    public bool IsOpen => isOpen;
 
-    // 외부에서 수리 완료 여부 확인
-    public bool IsCompleted => isCompleted;
-
-    // 현재 수리율 확인
-    public float RepairProgress => repairProgress;
-
-
-    void Start()
+    private void Awake()
     {
-        // QTE 결과 이벤트 연결
-        if (skillCheck != null)
+        if (Instance != null && Instance != this)
         {
-            skillCheck.OnSkillCheckResult += HandleSkillResult;
+            Destroy(gameObject);
+            return;
         }
 
-        UpdateUI();
+        Instance = this;
     }
 
-
-    void Update()
+    private void Start()
     {
-        // 수리 완료 시 더 이상 작동하지 않음
-        if (isCompleted)
+        if (skillCheck != null)
+            skillCheck.OnSkillCheckResult += HandleSkillResult;
+
+        Close();
+
+        Player player = GameManager.Instance != null
+            ? GameManager.Instance.Player
+            : null;
+
+        if (player != null)
+            SetPeePenalty(player.IsPeePenalty);
+    }
+
+    private void Update()
+    {
+        if (!isOpen)
             return;
 
-        // E 키를 누르고 있는지 확인
-        isRepairing =
-            Keyboard.current != null &&
-            Keyboard.current.eKey.isPressed;
-
-
-        if (isRepairing)
+        // Space 이외의 키 입력을 확인
+        if (HasNonSpaceKeyInput())
         {
-            // 수리 진행: 초당 1%
-            repairProgress += repairSpeed * Time.deltaTime;
-
-            // QTE가 진행 중이 아닐 때만 발생 확률 판정
-            if (skillCheck != null && !skillCheck.IsRunning)
-            {
-                float chance =
-                    1f - Mathf.Pow(
-                        1f - qteChancePerSecond,
-                        Time.deltaTime
-                    );
-
-                // 랜덤 확률로 QTE 발생
-                if (Random.value < chance)
-                {
-                    skillCheck.StartSkillCheck();
-                }
-            }
-        }
-        else
-        {
-            // E 키를 놓으면 수리율 퇴보
-            repairProgress -=
-                regressionSpeed * Time.deltaTime;
+            Close();
+            return;
         }
 
-        // 수리율 범위 제한 및 완료 확인
-        CheckRepairComplete();
+        if (targetMachinePart == null || !targetMachinePart.IsBroken)
+        {
+            Close();
+            return;
+        }
 
-        // UI 갱신
+        // 자동 수리 진행
+        targetMachinePart.Repair(repairSpeed * Time.deltaTime / 100f);
+
+        // QTE 발생 판정
+        if (skillCheck != null && !skillCheck.IsRunning)
+        {
+            float chance =
+                1f - Mathf.Pow(
+                    1f - qteChancePerSecond,
+                    Time.deltaTime
+                );
+
+            if (Random.value < chance)
+                skillCheck.StartSkillCheck();
+        }
+
         UpdateUI();
     }
 
+    // Pee 페널티 상태 전달
+    public void SetPeePenalty(bool value)
+    {
+        if (skillCheck != null)
+            skillCheck.SetPeePenalty(value);
+    }
 
-    // QTE 결과 처리
+    // Space 이외의 키가 눌렸는지 확인
+    private bool HasNonSpaceKeyInput()
+    {
+        if (Keyboard.current == null)
+            return false;
+
+        foreach (KeyControl key in Keyboard.current.allKeys)
+        {
+            if (key.keyCode == Key.Space)
+                continue;
+
+            if (key.wasPressedThisFrame)
+                return true;
+        }
+
+        return false;
+    }
+
+    // 수리 UI 열기
+    public void Open(MachinePart machinePart)
+    {
+        if (machinePart == null || !machinePart.IsBroken)
+            return;
+
+        targetMachinePart = machinePart;
+        isOpen = true;
+
+        SetUIVisible(true);
+        UpdateUI();
+
+        Debug.Log($"수리 시작: {machinePart.name}");
+
+        if (SFXManager.Instance != null)
+            SFXManager.Instance.PlaySFX(SFXType.Driver, loop: true);
+    }
+
+    // 수리 UI 닫기
+    public void Close()
+    {
+        isOpen = false;
+        targetMachinePart = null;
+
+        SetUIVisible(false);
+
+        if (SFXManager.Instance != null)
+            SFXManager.Instance.StopSFX(SFXType.Driver);
+    }
+
+    private void SetUIVisible(bool visible)
+    {
+        if (repairUI == null)
+            return;
+
+        repairUI.alpha = visible ? 1f : 0f;
+        repairUI.interactable = visible;
+        repairUI.blocksRaycasts = visible;
+    }
+
     private void HandleSkillResult(SkillResult result)
     {
-        if (isCompleted)
+        if (!isOpen || targetMachinePart == null)
             return;
 
         switch (result)
         {
             case SkillResult.Great:
+                float reward = 0.02f;
 
-                // 대성공: +2%
-                repairProgress += 2f;
+                Player player = GameManager.Instance != null
+                    ? GameManager.Instance.Player
+                    : null;
+
+                // 각성 중이라면 QTE 보상 2배
+                if (player != null && player.IsAwakened)
+                    reward *= 2f;
+
+                targetMachinePart.Repair(reward);
                 break;
-
 
             case SkillResult.Success:
-
-                // 성공: 변화 없음
                 break;
 
-
             case SkillResult.Fail:
-
-                // 실패: -10%
-                repairProgress -= 5f;
+                targetMachinePart.Repair(-0.05f);
                 break;
         }
 
-        CheckRepairComplete();
         UpdateUI();
     }
 
-
-    // 수리 완료 및 수리율 제한
-    private void CheckRepairComplete()
-    {
-        repairProgress =
-            Mathf.Clamp(repairProgress, 0f, 100f);
-
-        if (repairProgress >= 100f)
-        {
-            repairProgress = 100f;
-            isCompleted = true;
-        }
-    }
-
-
-    // 수리 UI 업데이트
     private void UpdateUI()
     {
+        float progress = targetMachinePart != null
+            ? targetMachinePart.RepairProgress
+            : 0f;
+
         if (repairFill != null)
-        {
-            repairFill.fillAmount =
-                repairProgress / 100f;
-        }
+            repairFill.fillAmount = progress;
 
         if (repairText != null)
-        {
-            repairText.text =
-                Mathf.FloorToInt(repairProgress) + "%";
-        }
+            repairText.text = $"{Mathf.FloorToInt(progress * 100f)}%";
     }
 
-
-    // 이벤트 연결 해제
     private void OnDestroy()
     {
         if (skillCheck != null)
-        {
             skillCheck.OnSkillCheckResult -= HandleSkillResult;
-        }
+
+        if (Instance == this)
+            Instance = null;
     }
 }

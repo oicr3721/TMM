@@ -25,6 +25,10 @@ public class SkillCheckUI : MonoBehaviour
     public float greatAngle = 10f;
     public float successAngle = 45f;
 
+    [Header("Pee 페널티")]
+    [SerializeField, Range(0f, 1f)]
+    private float peePenaltyAngleMultiplier = 0.7f;
+
     public bool IsRunning { get; private set; }
 
     public event Action<SkillResult> OnSkillCheckResult;
@@ -32,14 +36,21 @@ public class SkillCheckUI : MonoBehaviour
     private float timer;
     private float startAngle;
 
-    void Start()
+    private float currentGreatAngle;
+    private float currentSuccessAngle;
+
+    private bool isPeePenalty;
+
+    private void Start()
     {
-        skillCheckPanel.SetActive(false);
+        if (skillCheckPanel != null)
+            skillCheckPanel.SetActive(false);
     }
 
-    void Update()
+    private void Update()
     {
-        if (!IsRunning) return;
+        if (!IsRunning)
+            return;
 
         timer += Time.deltaTime;
 
@@ -65,48 +76,73 @@ public class SkillCheckUI : MonoBehaviour
         }
     }
 
+    // Pee 페널티 상태 설정
+    public void SetPeePenalty(bool value)
+    {
+        isPeePenalty = value;
+    }
+
     public void StartSkillCheck()
     {
-        if (IsRunning) return;
+        if (IsRunning)
+            return;
 
         IsRunning = true;
         timer = 0f;
 
+        // 현재 상태에 따른 판정 범위 계산
+        float multiplier = isPeePenalty
+            ? peePenaltyAngleMultiplier
+            : 1f;
+
+        currentGreatAngle = greatAngle * multiplier;
+        currentSuccessAngle = successAngle * multiplier;
+
+        float totalAngle = currentGreatAngle + currentSuccessAngle;
+
         // 성공 구간 시작 위치 랜덤
         startAngle = UnityEngine.Random.Range(
             0f,
-            360f - (greatAngle + successAngle)
+            Mathf.Max(0f, 360f - totalAngle)
         );
 
         // 대성공 구간
-        greatZone.SetArc(
-            startAngle,
-            greatAngle
-        );
+        if (greatZone != null)
+        {
+            greatZone.SetArc(
+                startAngle,
+                currentGreatAngle
+            );
+        }
 
         // 일반 성공 구간
-        successZone.SetArc(
-            startAngle + greatAngle,
-            successAngle
-        );
+        if (successZone != null)
+        {
+            successZone.SetArc(
+                startAngle + currentGreatAngle,
+                currentSuccessAngle
+            );
+        }
 
         // 바늘 초기화
-        needle.localRotation = Quaternion.identity;
+        if (needle != null)
+            needle.localRotation = Quaternion.identity;
 
-        skillCheckPanel.SetActive(true);
+        if (skillCheckPanel != null)
+            skillCheckPanel.SetActive(true);
     }
 
-    void CheckResult(float currentAngle)
+    private void CheckResult(float currentAngle)
     {
         // 성공 구간 시작점부터 현재 바늘까지의 각도
         float relativeAngle =
             Mathf.Repeat(currentAngle - startAngle, 360f);
 
-        if (relativeAngle <= greatAngle)
+        if (relativeAngle <= currentGreatAngle)
         {
             EndSkillCheck(SkillResult.Great);
         }
-        else if (relativeAngle <= greatAngle + successAngle)
+        else if (relativeAngle <= currentGreatAngle + currentSuccessAngle)
         {
             EndSkillCheck(SkillResult.Success);
         }
@@ -116,11 +152,12 @@ public class SkillCheckUI : MonoBehaviour
         }
     }
 
-    void EndSkillCheck(SkillResult result)
+    private void EndSkillCheck(SkillResult result)
     {
         IsRunning = false;
 
-        skillCheckPanel.SetActive(false);
+        if (skillCheckPanel != null)
+            skillCheckPanel.SetActive(false);
 
         OnSkillCheckResult?.Invoke(result);
     }

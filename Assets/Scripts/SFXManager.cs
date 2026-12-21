@@ -1,18 +1,21 @@
 using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 public enum SFXType
 {
-    Coin,
-    Driver,
     Button,
+    Driver,
     Syrup,
     Dispenser,
     Shake,
     Um,
-    Right
+    Right,
+
+    Drink
 }
 
+[NoAutoStaticsCleanup]
 [RequireComponent(typeof(AudioSource))]
 public class SFXManager : MonoBehaviour
 {
@@ -33,6 +36,7 @@ public class SFXManager : MonoBehaviour
         }
 
         Instance = this;
+        DontDestroyOnLoad(gameObject);
         oneShotSource = GetComponent<AudioSource>();
     }
 
