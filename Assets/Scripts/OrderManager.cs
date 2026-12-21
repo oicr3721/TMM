@@ -46,7 +46,10 @@ public class OrderManager : MonoBehaviour, IPointerClickHandler
             warningChecked = true;
 
             if (Random.value < warningChance)
+            {
                 handAnimator.SetTrigger(handTriggerName);
+                SFXManager.Instance.PlaySFX(SFXType.Um);
+            }
         }
 
         if (timer >= orderInterval)
@@ -80,6 +83,8 @@ public class OrderManager : MonoBehaviour, IPointerClickHandler
 
         currentButton = nextButton;
         currentButton.Show();
+
+        SFXManager.Instance.PlaySFX(SFXType.Button);
 
         orderCount++;
 
@@ -187,6 +192,7 @@ public class OrderManager : MonoBehaviour, IPointerClickHandler
         if (isCorrect)
         {
             Debug.Log("주문 성공!");
+            SFXManager.Instance.PlaySFX(SFXType.Right);
         }
         else
         {

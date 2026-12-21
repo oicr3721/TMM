@@ -25,6 +25,7 @@ public class PlayerCamera : MonoBehaviour
             StopCoroutine(shakeCoroutine);
 
         shakeCoroutine = StartCoroutine(ShakeRoutine());
+        SFXManager.Instance.PlaySFX(SFXType.Shake);
     }
 
     private IEnumerator ShakeRoutine()

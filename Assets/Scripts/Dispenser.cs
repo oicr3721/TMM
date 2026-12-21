@@ -36,6 +36,7 @@ public class Dispenser : MonoBehaviour, IPointerClickHandler
             seconds = TotalSeconds;
             cup.Put(ingredient);
             streamEffect.gameObject.SetActive(false);
+            SFXManager.Instance.StopSFX(SFXType.Dispenser);
         }
     }
 
@@ -83,5 +84,6 @@ public class Dispenser : MonoBehaviour, IPointerClickHandler
 
         cup.transform.position = transform.position + offset;
         //cup의 위치를 자신의 오프셋 밑으로 배치.
+        SFXManager.Instance.PlaySFX(SFXType.Dispenser, loop: true);
     }
 }
